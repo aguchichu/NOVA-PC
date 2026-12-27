@@ -1,0 +1,50 @@
+name: Build NOVA PC
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore .\NOVA-PC.sln
+
+      - name: Publish x64 self-contained
+        run: dotnet publish .\src\NOVA\NOVA.csproj -c Release -r win-x64 --self-contained true -o .\publish
+
+      - name: Install Inno Setup
+        shell: powershell
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build installer
+        shell: powershell
+        run: |
+          $iscc = Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $iscc)) { throw "ISCC.exe not found at $iscc" }
+          New-Item -ItemType Directory -Force -Path .\dist | Out-Null
+          & $iscc .\installer\NOVA-PC.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload NOVA PC build
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-PC-Windows-x64
+          path: |
+            publish/**
+            dist/NOVA-PC-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
