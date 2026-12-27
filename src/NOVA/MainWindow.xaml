@@ -56,7 +56,9 @@
             <TextBlock x:Name="SectionSubtitle" Text="Latest available snapshot" Foreground="#777B85" FontSize="11" Margin="0,5,0,0"/>
             <Border Height="1" Background="#252016" Margin="0,16,0,0"/>
           </StackPanel>
-          <TextBox x:Name="OutputBox" Background="Transparent" Foreground="#D9D5CB" BorderThickness="0" FontFamily="Cascadia Mono,Consolas" FontSize="13" Padding="2,4" IsReadOnly="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="OutputPanel" Margin="0,2,8,8"/>
+          </ScrollViewer>
         </DockPanel>
       </Border>
     </Grid>
