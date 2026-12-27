@@ -33,8 +33,25 @@ jobs:
       - name: Build installer
         shell: powershell
         run: |
-          $iscc = Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'
-          if (!(Test-Path $iscc)) { throw "ISCC.exe not found at $iscc" }
+          $candidates = @(
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ChocolateyInstall 'lib\innosetup\tools\ISCC.exe')
+          ) | Where-Object { $_ -and (Test-Path $_) }
+
+          $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          if (!$iscc -and $candidates.Count -gt 0) { $iscc = $candidates[0] }
+
+          if (!$iscc) {
+            $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ChocolateyInstall) | Where-Object { $_ -and (Test-Path $_) }
+            foreach ($root in $roots) {
+              $found = Get-ChildItem -Path $root -Filter ISCC.exe -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($found) { $iscc = $found.FullName; break }
+            }
+          }
+
+          if (!$iscc) { throw 'ISCC.exe not found. Inno Setup installation could not be located.' }
+          Write-Host "Using Inno Setup compiler: $iscc"
           New-Item -ItemType Directory -Force -Path .\dist | Out-Null
           & $iscc .\installer\NOVA-PC.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
