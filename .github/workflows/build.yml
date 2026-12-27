@@ -36,7 +36,7 @@ jobs:
           $candidates = @(
             (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
             (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
-            (Join-Path $env:ChocolateyInstall 'lib\innosetup\tools\ISCC.exe')
+            $(if ($env:ChocolateyInstall) { Join-Path $env:ChocolateyInstall 'lib\innosetup\tools\ISCC.exe' })
           ) | Where-Object { $_ -and (Test-Path $_) }
 
           $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
